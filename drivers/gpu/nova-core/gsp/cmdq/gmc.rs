@@ -204,13 +204,13 @@ pub(crate) struct GmcMessage<'a> {
 }
 
 impl<'a> GmcMessage<'a> {
-    /// Validates the GMC layer of `element` and returns its GMC API header and its contents trimmed
-    /// down to the GMC payload.
+    /// Validates the GMC layer of `element` and returns its GMC API header and its contents, the
+    /// GMC payload.
     ///
     /// # Errors
     ///
-    /// - `EIO` if the element is shorter than the GMC API header, or than the payload length
-    ///   advertised by the GMC API header.
+    /// - `EIO` if the element is shorter than the GMC API header, or if the payload length that
+    ///   the GMC API header advertises differs from the one that the queue element header does.
     pub(super) fn parse(dev: &device::Device, element: GspMessage<'a>) -> Result<GmcMessage<'a>> {
         static_assert!(
             size_of::<QueueElementHeader>() + size_of::<GmcApiHeader>() <= GSP_PAGE_SIZE
@@ -235,9 +235,22 @@ impl<'a> GmcMessage<'a> {
             payload_size,
         );
 
+        // GSP-RM writes both lengths from the same payload, so a difference means that one of the
+        // two headers is corrupt, and the driver cannot know which.
+        let contents_len = slice_1.len() + slice_2.len();
+        if contents_len != payload_size {
+            dev_err!(
+                dev,
+                "GSP GMC: payload is {} bytes in the queue element header but {} in the GMC API header\n",
+                contents_len,
+                payload_size,
+            );
+            return Err(EIO);
+        }
+
         Ok(GmcMessage {
             header: gmc_header,
-            contents: super::trim_message_slice((slice_1, slice_2), payload_size)?,
+            contents: (slice_1, slice_2),
         })
     }
 
