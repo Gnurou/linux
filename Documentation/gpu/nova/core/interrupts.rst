@@ -584,6 +584,7 @@ command reply or an unsolicited event, and the two differ in the function code.
   ``GSP_INIT`` wait during boot claims GMC messages, so one that arrives
   anywhere else is dropped. A GMC response that no caller awaits, and an
   unrecognized command id, are logged at warning level.
+* An element of any other NVDM type is logged at warning level and dropped.
 
 A command's reply must carry the RPC sequence number that nova-core wrote into
 the command, as well as its function code. A message with the awaited function
@@ -595,10 +596,9 @@ matches on the function code alone.
 The read pointer advances past every message that passes framing validation,
 whether it matched or was an event.
 
-An element that fails framing validation, or that carries an NVDM type that the
-queue does not use, has no trustworthy length with which to skip it. Such an
-element stays at the queue head, and every later receive fails on it with
-``EIO`` until the device is reset.
+An element that fails framing validation has no trustworthy length with which
+to skip it. Such an element stays at the queue head, and every later receive
+fails on it with ``EIO`` until the device is reset.
 
 The polling path and the IRQ thread both read the queue under the command-queue
 mutex. Replies and events share one queue and one read pointer, so one lock is

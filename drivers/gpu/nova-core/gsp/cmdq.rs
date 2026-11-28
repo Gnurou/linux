@@ -60,7 +60,10 @@ use crate::{
         GSP_PAGE_SHIFT,
         GSP_PAGE_SIZE, //
     },
-    mctp::NvdmType,
+    mctp::{
+        NvdmHeader,
+        NvdmType, //
+    },
     num, //
 };
 
@@ -453,6 +456,8 @@ enum GspParsedMessage<'a> {
     Rpc(rpc::RpcMessage<'a>),
     /// A [GMC message](gmc::GmcMessage).
     Gmc(gmc::GmcMessage<'a>),
+    /// A message of a type that the queue does not use.
+    Other(NvdmHeader),
 }
 
 impl GspParsedMessage<'_> {
@@ -461,6 +466,9 @@ impl GspParsedMessage<'_> {
         match self {
             GspParsedMessage::Rpc(rpc) => rpc.log(dev),
             GspParsedMessage::Gmc(gmc) => gmc.log(dev),
+            GspParsedMessage::Other(nvdm_header) => {
+                dev_warn!(dev, "GSP receive: ignoring {:?}\n", nvdm_header);
+            }
         }
     }
 }
@@ -666,9 +674,8 @@ impl CmdqInner<'_> {
     /// # Errors
     ///
     /// - `ETIMEDOUT` if `timeout` has elapsed before any message becomes available.
-    /// - `EIO` if a message fails framing validation, or carries an NVDM type that the queue does
-    ///   not use. In this case, the read pointer does not advance and the queue is stalled. This
-    ///   is a fatal error.
+    /// - `EIO` if a message fails framing validation. In this case, the read pointer does not
+    ///   advance and the queue is stalled. This is a fatal error.
     ///
     /// If an error is returned, then `f` has not been called.
     ///
@@ -690,14 +697,8 @@ impl CmdqInner<'_> {
             Ok(NvdmType::GmcApi) => {
                 GspParsedMessage::Gmc(gmc::GmcMessage::parse(self.dev, message)?)
             }
-            nvdm_type => {
-                dev_err!(
-                    &self.dev,
-                    "GSP receive: unexpected NVDM type {:?}\n",
-                    nvdm_type
-                );
-                return Err(EIO);
-            }
+            // OpenRM consumes these as well.
+            _ => GspParsedMessage::Other(message.header.nvdm_header()),
         };
 
         let res = f(message);
