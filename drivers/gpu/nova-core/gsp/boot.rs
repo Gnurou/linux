@@ -24,7 +24,10 @@ use crate::{
             GspSuspend,
             PowerStateLevel, //
         },
-        fw::GspArgumentsPadded, //
+        fw::{
+            GmcCommandId,
+            GspArgumentsPadded, //
+        },
     },
 };
 
@@ -97,12 +100,20 @@ impl<'gsp> super::Gsp<'gsp> {
         let static_info = self
             .cmdq
             .send_gmc_command(GspInit::new(pdev, chipset, ctx.vgpu.state())?, |event| {
-                ctx.handle_load_exec_event(
-                    generic_bootloader.as_ref(),
-                    libos_dma_address,
-                    bootloader_app_version,
-                    event,
-                )
+                match event.header().command().id() {
+                    Ok(GmcCommandId::ExecGenericBootloader | GmcCommandId::ExecHsBinary) => ctx
+                        .handle_load_exec_event(
+                            generic_bootloader.as_ref(),
+                            libos_dma_address,
+                            bootloader_app_version,
+                            event,
+                        ),
+                    // Not part of the boot sequence.
+                    _ => {
+                        event.log(dev);
+                        Ok(())
+                    }
+                }
             })?
             .map_err(|status| {
                 dev_err!(dev, "GSP_INIT failed with status {:#x}\n", status);

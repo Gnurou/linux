@@ -282,7 +282,7 @@ impl<'a> GmcMessage<'a> {
     ///
     /// A reply that nobody claimed (e.g. one that arrived after its request timed out) and an
     /// unknown command id are logged at warning level. Other events are not logged.
-    pub(super) fn log(&self, dev: &device::Device) {
+    pub(crate) fn log(&self, dev: &device::Device) {
         let command = self.header.command();
         let seq = self.header.sequence();
 
