@@ -194,6 +194,10 @@ impl<'a> DmaGspMem<'a> {
         let gsp_mem: Coherent<'_, _> = gsp_mem.into();
         PteArray::init(io_project!(gsp_mem, .ptes), gsp_mem.dma_address())?;
 
+        // Make the registers of the driver's pointers match their initial value.
+        bar.write(Array::at(0), regs::NV_PGSP_QUEUE_HEAD::zeroed());
+        bar.write(Array::at(0), regs::NV_PGSP_MSGQ_TAIL::zeroed());
+
         Ok(Self {
             mem: gsp_mem,
             bar,
