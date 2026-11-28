@@ -254,18 +254,15 @@ impl FspCotMessage {
     /// Computes the FRTS vidmem offset for the Chain-of-Trust message. It is measured backwards
     /// from the end of the framebuffer.
     fn frts_vidmem_offset(hal: &dyn hal::FspHal, fb_info: &FbSizes) -> Result<u64> {
-        let mut offset = hal.fb_end_reserved_size();
-
         // As per OpenRM's `kfspPrepareBootCommands_GH100`.
+        let mut offset = FbSizes::VGA_WORKSPACE_SIZE;
+
         if fb_info.pmu_reserved_size != 0 {
-            offset = (offset + u64::from(fb_info.pmu_reserved_size))
-                // This must be aligned to WPR alignment, which is 128 KiB, and must also be at
-                // least 128 KiB. 2 MiB satisfies both.
-                .align_up(Alignment::SZ_2M)
-                .ok_or(EINVAL)?;
+            offset += hal.extra_reserved_size() + u64::from(fb_info.pmu_reserved_size);
         }
 
-        Ok(offset)
+        // FRTS must start on a WPR boundary.
+        offset.align_up(Alignment::SZ_128K).ok_or(EINVAL)
     }
 
     /// Returns an in-place initializer for [`FspCotMessage`].

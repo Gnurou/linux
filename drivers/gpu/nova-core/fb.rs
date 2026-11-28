@@ -327,6 +327,9 @@ pub(crate) struct FbSizes {
 }
 
 impl FbSizes {
+    /// Size of the VGA workspace at the end of the framebuffer, in bytes.
+    pub(crate) const VGA_WORKSPACE_SIZE: u64 = u64::SZ_128K;
+
     /// Computes the framebuffer region sizes for GSP-FMC boot.
     pub(crate) fn new(chipset: Chipset, bar: Bar0<'_>, vgpu_state: VgpuState) -> Result<Self> {
         let hal = hal::fb_hal(chipset);

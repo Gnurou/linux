@@ -20,9 +20,10 @@ pub(super) trait FspHal: Sync {
     /// Returns the FSP Chain of Trust protocol version this chipset advertises.
     fn cot_version(&self) -> u16;
 
-    // TODO: consider moving this into the TLV firmware metadata when ready
-    /// Returns the size reserved at the end of the framebuffer, in bytes.
-    fn fb_end_reserved_size(&self) -> u64;
+    /// Returns the size reserved in addition to the PMU region, in bytes.
+    fn extra_reserved_size(&self) -> u64 {
+        0
+    }
 
     /// Return if the bug 3957833 is affected
     fn is_bug_3957833_affected(&self, _bar: Bar0<'_>) -> bool {

@@ -31,8 +31,8 @@ impl FspHal for Gh100 {
         1
     }
 
-    fn fb_end_reserved_size(&self) -> u64 {
-        u64::SZ_2M
+    fn extra_reserved_size(&self) -> u64 {
+        u64::SZ_4K
     }
 
     fn is_bug_3957833_affected(&self, bar: Bar0<'_>) -> bool {
